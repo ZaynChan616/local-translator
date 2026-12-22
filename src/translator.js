@@ -237,8 +237,8 @@ async function translateWithOllama(text, itemType, settings) {
   const ollamaUrl = (settings.ollama_url || 'http://127.0.0.1:11434').replace(/\/+$/, '');
   const model = settings.ollama_model || 'qwen2.5:7b';
 
-  // Fast probe (800ms) direct to localhost (bypasses system HTTP_PROXY)
-  const tagsData = await localHttpJson(`${ollamaUrl}/api/tags`, 'GET', null, 800);
+  // Fast probe (2000ms) direct to localhost (bypasses system HTTP_PROXY)
+  const tagsData = await localHttpJson(`${ollamaUrl}/api/tags`, 'GET', null, 2000);
   const models = tagsData?.models || [];
   if (models.length === 0) return null;
 
@@ -250,7 +250,7 @@ async function translateWithOllama(text, itemType, settings) {
     `${ollamaUrl}/api/generate`,
     'POST',
     { model: chosenModel, prompt, stream: false, format: 'json' },
-    15000
+    45000
   );
   const parsed = extractJson(data?.response || '');
   if (!parsed?.translation) return null;

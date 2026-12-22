@@ -77,7 +77,7 @@ const DEFAULT_SETTINGS = {
   ai_api_key: '',
   ai_model: 'deepseek-chat',
   ollama_url: 'http://127.0.0.1:11434',
-  ollama_model: 'qwen2.5:7b',
+  ollama_model: 'qwen2.5:14b',
   tts_accent: 'us', // 'us' | 'uk'
   reminder_enabled: 'true',
   reminder_interval_minutes: '120',
