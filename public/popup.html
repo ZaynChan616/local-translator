@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>快速翻译 · Local Translator</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    body { padding: 14px; min-height: auto; background: #0f172a; }
+    .popup-wrap { max-width: 560px; margin: 0 auto; }
+    .result-box { margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="popup-wrap">
+    <div class="row-between" style="margin-bottom: 10px;">
+      <div class="row">
+        <span class="badge">🌐 快捷翻译窗</span>
+        <span id="engine-tag" class="badge">准备就绪</span>
+      </div>
+      <div class="row">
+        <a href="/?view=vocab" target="_blank" class="btn btn-sm">单词本</a>
+        <a href="/?view=review" target="_blank" class="btn btn-sm">去复习</a>
+      </div>
+    </div>
+
+    <div class="row">
+      <input type="text" id="q-input" placeholder="输入或粘贴要翻译的内容，回车查询..." />
+      <button class="btn btn-primary btn-sm" id="q-go">翻译</button>
+    </div>
+
+    <div id="result" class="result-box" style="display:none;"></div>
+  </div>
+
+  <script>
+    const audio = new Audio();
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const play = (text, accent='us') => {
+      audio.pause();
+      audio.src = `/api/tts?text=${encodeURIComponent(text)}&accent=${accent}`;
+      audio.play().catch(()=>{});
+    };
+
+    async function run(text) {
+      const box = document.getElementById('result');
+      if (!text.trim()) return;
+      box.style.display = 'block';
+      box.innerHTML = '<div style="color:var(--text-muted)">正在查询...</div>';
+      try {
+        const res = await fetch('/api/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const r = await res.json();
+        const tag = document.getElementById('engine-tag');
+        tag.textContent = r.mode_used === 'online' ? `在线 · ${r.engine}` : `离线 · ${r.engine}`;
+        tag.className = `badge ${r.mode_used === 'online' ? 'online' : 'offline'}`;
+
+        const defs = (r.definitions || []).map(d => `<li>${esc(d)}</li>`).join('');
+        const exs = (r.examples || []).map(ex => `<div class="example-item"><div>${esc(ex.en || ex)}</div>${ex.zh ? `<div class="example-zh">${esc(ex.zh)}</div>` : ''}</div>`).join('');
+
+        box.innerHTML = `
+          <div class="row-between">
+            <div class="row">
+              <strong style="font-size:18px;">${esc(r.text)}</strong>
+              ${r.phonetic ? `<span class="phonetic">${esc(r.phonetic)}</span>` : ''}
+            </div>
+            <div class="row">
+              <button class="btn btn-sm" id="btn-us">🔊 美</button>
+              <button class="btn btn-sm" id="btn-uk">🔊 英</button>
+              <button class="btn btn-sm ${r.saved_item ? 'btn-success' : 'btn-primary'}" id="btn-save">
+                ${r.saved_item ? '★ 已收藏' : '☆ 收藏'}
+              </button>
+            </div>
+          </div>
+          <div class="result-translation" style="font-size:15px;">${esc(r.translation)}</div>
+          ${defs ? `<ul class="def-list">${defs}</ul>` : ''}
+          ${exs}
+        `;
+        document.getElementById('btn-us').onclick = () => play(r.text, 'us');
+        document.getElementById('btn-uk').onclick = () => play(r.text, 'uk');
+        document.getElementById('btn-save').onclick = async (e) => {
+          await fetch('/api/vocab', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(r)
+          });
+          e.target.textContent = '★ 已收藏';
+          e.target.className = 'btn btn-sm btn-success';
+        };
+      } catch (err) {
+        box.innerHTML = `<div style="color:var(--danger)">出错：${esc(err.message)}</div>`;
+      }
+    }
+
+    const input = document.getElementById('q-input');
+    document.getElementById('q-go').onclick = () => run(input.value);
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') run(input.value);
+      if (e.key === 'Escape') window.close();
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') window.close(); });
+
+    const params = new URLSearchParams(location.search);
+    const initText = params.get('text') || '';
+    if (initText) {
+      input.value = initText;
+      run(initText);
+    }
+  </script>
+</body>
+</html>

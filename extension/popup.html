@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body {
+      width: 260px;
+      margin: 0;
+      padding: 14px;
+      background: #0f172a;
+      color: #f1f5f9;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+    }
+    .title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+    .status { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+    .btn {
+      display: block;
+      width: 100%;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(148,163,184,0.2);
+      background: #1e293b;
+      color: #fff;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 600;
+      cursor: pointer;
+      box-sizing: border-box;
+    }
+    .btn.primary { background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: transparent; }
+    .toggle {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 8px;
+      border-top: 1px solid rgba(148,163,184,0.16);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="title">🌐 Local Translator</div>
+  <div class="status" id="status">正在连接本地服务...</div>
+
+  <a class="btn primary" href="http://127.0.0.1:38420/?view=review" target="_blank" id="review-link">🧠 开始复习闪卡</a>
+  <a class="btn" href="http://127.0.0.1:38420/?view=vocab" target="_blank">📖 打开我的单词本</a>
+  <a class="btn" href="http://127.0.0.1:38420/?view=settings" target="_blank">⚙️ 双模引擎与提醒设置</a>
+
+  <label class="toggle">
+    <span>划词时显示迷你「译」图标</span>
+    <input type="checkbox" id="hover-toggle" checked />
+  </label>
+
+  <script src="popup.js"></script>
+</body>
+</html>

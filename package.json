@@ -1,0 +1,13 @@
+{
+  "name": "local-translator",
+  "version": "1.0.0",
+  "description": "Local-first translator with browser context menu, Windows global shortcut/hover helper, vocabulary book, SM-2 spaced repetition, and dual online/offline engines.",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node test/smoke.test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

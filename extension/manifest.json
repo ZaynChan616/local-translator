@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Local Translator · 本地右键翻译与词本",
+  "version": "1.0.0",
+  "description": "右键菜单或划词翻译选中文本，支持在线/离线双模、读音播报，并一键同步到本地单词本与 SM-2 复习系统。",
+  "permissions": [
+    "contextMenus",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:38420/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Local Translator",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Translator · 本地翻译与记忆词本</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">译</div>
+        <div>
+          <div class="brand-title">Local Translator</div>
+          <div class="brand-sub">双模离线 · SM-2 记忆</div>
+        </div>
+      </div>
+
+      <button class="nav-btn active" data-view="translate">
+        <span>🌐 翻译查词</span>
+      </button>
+      <button class="nav-btn" data-view="vocab">
+        <span>📖 我的单词本</span>
+        <span class="badge" id="nav-total-badge">0</span>
+      </button>
+      <button class="nav-btn" data-view="review">
+        <span>🧠 闪卡复习</span>
+        <span class="badge due" id="nav-due-badge">0</span>
+      </button>
+      <button class="nav-btn" data-view="settings">
+        <span>⚙️ 引擎与提醒</span>
+      </button>
+
+      <div class="sidebar-footer">
+        <div id="sidebar-mode-status">引擎：自动双模</div>
+        <div id="sidebar-dict-count">离线词典：-- 词</div>
+        <div>全局热键：<code>Ctrl + Alt + T</code></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- View 1: Translate -->
+      <section class="view active" id="view-translate">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">翻译与查词工作台</h1>
+            <p class="page-desc">联网优先在线高精度引擎 + 免费自然读音；断网自动降级到本地离线词典 / Ollama + Windows 原生语音</p>
+          </div>
+          <div class="row">
+            <select id="translate-mode-select" style="width: auto;">
+              <option value="auto">🔄 自动（在线优先，断网离线）</option>
+              <option value="online">☁️ 仅在线模式</option>
+              <option value="offline">💻 强制 100% 纯离线</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">词本总收录</div>
+            <div class="stat-value" id="stat-total">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">待复习（到期）</div>
+            <div class="stat-value" style="color: var(--danger)" id="stat-due">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">今日已复习</div>
+            <div class="stat-value" style="color: var(--primary)" id="stat-today">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">已掌握</div>
+            <div class="stat-value" style="color: var(--success)" id="stat-mastered">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <textarea id="translate-input" rows="4" placeholder="输入或粘贴英文单词、短语或完整句子（Ctrl + Enter 立即翻译）..."></textarea>
+          <div class="row-between" style="margin-top: 12px;">
+            <div class="row">
+              <button class="btn btn-primary" id="btn-translate">翻译 / 查词</button>
+              <button class="btn" id="btn-clear">清空</button>
+            </div>
+            <span style="font-size: 12px; color: var(--text-muted);">提示：浏览器里选中文字右键可直接翻译；任意软件选中按 <code>Ctrl+Alt+T</code> 也可弹窗翻译</span>
+          </div>
+
+          <div id="translate-result" class="result-box" style="display: none;"></div>
+        </div>
+      </section>
+
+      <!-- View 2: Vocabulary Book -->
+      <section class="view" id="view-vocab">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">我的单词本与句库</h1>
+            <p class="page-desc">浏览、筛选、备注和导出你学过的所有单词与地道句子</p>
+          </div>
+          <div class="row">
+            <a class="btn btn-sm" href="/api/vocab/export?format=csv" download>导出 CSV</a>
+            <a class="btn btn-sm" href="/api/vocab/export?format=anki" download>导出 Anki</a>
+            <a class="btn btn-sm" href="/api/vocab/export?format=json" download>导出 JSON</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <input type="text" id="vocab-search" placeholder="搜索单词、句子、释义、笔记或标签..." style="flex: 2; min-width: 200px;" />
+            <select id="vocab-type-filter" style="flex: 1; min-width: 110px;">
+              <option value="all">全部类型</option>
+              <option value="word">仅单词</option>
+              <option value="sentence">仅句子</option>
+            </select>
+            <select id="vocab-status-filter" style="flex: 1; min-width: 110px;">
+              <option value="all">全部状态</option>
+              <option value="new">新收录</option>
+              <option value="learning">学习中</option>
+              <option value="mastered">已掌握</option>
+            </select>
+            <select id="vocab-sort" style="flex: 1; min-width: 120px;">
+              <option value="newest">最新收藏</option>
+              <option value="due">最先到期</option>
+              <option value="alpha">字母排序</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="vocab-list" class="vocab-list"></div>
+      </section>
+
+      <!-- View 3: SM-2 Flashcard Review -->
+      <section class="view" id="view-review">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">SM-2 记忆曲线复习</h1>
+            <p class="page-desc">快捷键：<code>Space</code> 翻转卡片，<code>R</code> 重播读音，<code>1 / 2 / 3 / 4</code> 评分</p>
+          </div>
+          <div class="row">
+            <span class="badge due" id="review-progress-badge">剩余 0 张</span>
+            <button class="btn btn-sm" id="btn-reload-review">刷新队列</button>
+          </div>
+        </div>
+
+        <div id="review-stage"></div>
+      </section>
+
+      <!-- View 4: Settings -->
+      <section class="view" id="view-settings">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">双模引擎与周期提醒设置</h1>
+            <p class="page-desc">配置在线大模型、本地 Ollama、离线词库与 Windows 原生桌面提醒</p>
+          </div>
+          <button class="btn btn-primary" id="btn-save-settings">保存全部设置</button>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">1. 翻译与语音双模策略</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label>默认运行模式</label>
+              <select id="set-mode">
+                <option value="auto">自动（联网用在线主力，断网自动切换 100% 离线）</option>
+                <option value="online">仅在线模式</option>
+                <option value="offline">强制 100% 纯离线模式</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>默认英文发音口音</label>
+              <select id="set-tts-accent">
+                <option value="us">美式英语 (US)</option>
+                <option value="uk">英式英语 (UK)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">2. 在线大模型增强（可选，不填也能用免费在线翻译）</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label>AI 服务商</label>
+              <select id="set-ai-provider">
+                <option value="none">不启用（使用免费免 Key 在线翻译 + 词典）</option>
+                <option value="openai_compatible">OpenAI 兼容接口（DeepSeek / OpenAI / 硅基流动等）</option>
+                <option value="gemini">Google Gemini API</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>模型名称</label>
+              <input type="text" id="set-ai-model" placeholder="如 deepseek-chat 或 gemini-2.5-flash" />
+            </div>
+            <div class="field">
+              <label>API Base URL（OpenAI 兼容时填）</label>
+              <input type="text" id="set-ai-base" placeholder="https://api.deepseek.com/v1" />
+            </div>
+            <div class="field">
+              <label>API Key（仅保存在本机 SQLite）</label>
+              <input type="password" id="set-ai-key" placeholder="sk-... 或 AIza..." />
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">3. 100% 纯离线兜底增强（Ollama + 本地词库）</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label>本地 Ollama 地址（断网时自动探测）</label>
+              <input type="text" id="set-ollama-url" placeholder="http://127.0.0.1:11434" />
+            </div>
+            <div class="field">
+              <label>Ollama 模型名</label>
+              <input type="text" id="set-ollama-model" placeholder="qwen2.5:7b" />
+            </div>
+          </div>
+          <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
+            <label style="display:block; font-size:13px; margin-bottom:8px;">
+              导入开源 ECDICT 完整离线词典 CSV（当前已收录 <strong id="settings-dict-count">0</strong> 词）
+            </label>
+            <div class="row">
+              <input type="file" id="dict-file-input" accept=".csv" style="width:auto;" />
+              <button class="btn btn-sm" id="btn-import-dict">导入离线词库 CSV</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">4. 周期性复习桌面提醒（Windows 原生通知）</h3>
+          <div class="form-grid">
+            <div class="field">
+              <label>启用桌面提醒</label>
+              <select id="set-reminder-enabled">
+                <option value="true">开启</option>
+                <option value="false">关闭</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>周期提醒间隔（分钟）</label>
+              <input type="number" id="set-reminder-interval" min="15" max="1440" />
+            </div>
+            <div class="field">
+              <label>每日固定提醒时间点（英文逗号分隔）</label>
+              <input type="text" id="set-reminder-times" placeholder="09:30,14:30,21:00" />
+            </div>
+            <div class="field">
+              <label>免打扰时段（开始 - 结束）</label>
+              <div class="row">
+                <input type="text" id="set-quiet-start" placeholder="23:00" style="width: 110px;" />
+                <span>至</span>
+                <input type="text" id="set-quiet-end" placeholder="08:00" style="width: 110px;" />
+              </div>
+            </div>
+          </div>
+          <div style="margin-top: 14px;">
+            <button class="btn btn-success btn-sm" id="btn-test-reminder">🔔 发送一条测试桌面提醒</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

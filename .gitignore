@@ -1,0 +1,20 @@
+# Local database, personal vocabulary, API keys & audio cache (NEVER commit)
+data/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
+push-to-github.bat
+.vscode/
+.idea/
+
+# Dependencies (if any added later)
+node_modules/
+.env
+.env.local
