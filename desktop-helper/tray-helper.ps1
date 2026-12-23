@@ -58,8 +58,28 @@ public class HotkeyWindow : NativeWindow, IDisposable {
 Add-Type -TypeDefinition $csharpCode -ReferencedAssemblies System.Windows.Forms
 
 $ApiBase = "http://127.0.0.1:38420"
+$ProjectDir = Split-Path -Parent $PSScriptRoot
+
+function Ensure-ServerRunning {
+    try {
+        $r = Invoke-WebRequest -Uri "$ApiBase/api/health" -UseBasicParsing -TimeoutSec 1
+        if ($r.StatusCode -eq 200) { return }
+    } catch {}
+    $nodeExe = @("$env:ProgramFiles\nodejs\node.exe", "$env:LocalAppData\Programs\nodejs\node.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $nodeExe) { $nodeExe = "node" }
+    $serverScript = Join-Path $ProjectDir "src\server.js"
+    Start-Process -FilePath $nodeExe -ArgumentList "`"$serverScript`"" -WorkingDirectory $ProjectDir -WindowStyle Hidden
+    for ($i = 0; $i -lt 15; $i++) {
+        Start-Sleep -Milliseconds 200
+        try {
+            $r = Invoke-WebRequest -Uri "$ApiBase/api/health" -UseBasicParsing -TimeoutSec 1
+            if ($r.StatusCode -eq 200) { return }
+        } catch {}
+    }
+}
 
 function Open-CompactPopup([string]$text) {
+    Ensure-ServerRunning
     $encoded = [System.Uri]::EscapeDataString($text)
     $url = "$ApiBase/popup.html?text=$encoded"
 
